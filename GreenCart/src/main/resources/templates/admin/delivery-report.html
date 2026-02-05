@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head}">
+    <title>Delivery Report - GreenCart Admin</title>
+</head>
+<body>
+<div th:replace="~{fragments/header :: mainHeader}"></div>
+
+<div class="container my-5">
+    <h1 class="text-center mb-4">📊 Delivery Carbon Tracking Report</h1>
+    <p class="text-center text-muted">Story 3.2: Compare Estimated vs Actual Carbon Footprint</p>
+
+    <!-- Summary Statistics -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-primary" th:text="${totalJobs}">0</h3>
+                    <p class="mb-0">Total Jobs</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-success" th:text="${completedJobsCount}">0</h3>
+                    <p class="mb-0">Completed</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 class="text-info" th:text="${jobsWithActualData}">0</h3>
+                    <p class="mb-0">GPS Tracked</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center border-success">
+                <div class="card-body">
+                    <h3 class="text-success" th:text="${accuracyPercentage + '%'}">0%</h3>
+                    <p class="mb-0">Estimation Accuracy</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Carbon Comparison -->
+    <div class="row mb-4">
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-warning">
+                    <h6 class="mb-0">📏 Distance Comparison</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span><strong>Estimated Total:</strong></span>
+                        <span th:text="${#numbers.formatDecimal(totalEstimatedDistance, 1, 2)} + ' km'">0 km</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span><strong>Actual Total:</strong></span>
+                        <span class="text-success" th:text="${#numbers.formatDecimal(totalActualDistance, 1, 2)} + ' km'">0 km</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-6">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h6 class="mb-0">🌍 Carbon Footprint Comparison</h6>
+                </div>
+                <div class="card-body">
+                    <div class="d-flex justify-content-between mb-2">
+                        <span><strong>Estimated Total:</strong></span>
+                        <span th:text="${totalEstimatedCarbon}">0g CO₂</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-2">
+                        <span><strong>Actual Total:</strong></span>
+                        <span class="text-success" th:text="${totalActualCarbon}">0g CO₂</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Detailed Job List -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">📋 All Delivery Jobs</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Job ID</th>
+                            <th>Order</th>
+                            <th>Partner</th>
+                            <th>Status</th>
+                            <th>Distance (Est/Act)</th>
+                            <th>Carbon (Est/Act)</th>
+                            <th>GPS Points</th>
+                            <th>Accuracy</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="job : ${completedJobs}">
+                            <td><strong>#<span th:text="${job.id}">1</span></strong></td>
+                            <td><span th:text="${job.orderId}">123</span></td>
+                            <td><span th:text="${job.deliveryPartnerName}">Partner</span></td>
+                            <td>
+                                <span class="badge bg-secondary">COMPLETED</span>
+                            </td>
+                            <td>
+                                <div>
+                                    <small class="text-muted">Est:</small> 
+                                    <span th:text="${#numbers.formatDecimal(job.estimatedDistance, 1, 2)}">0</span> km
+                                </div>
+                                <div th:if="${job.actualDistance != null}">
+                                    <small class="text-success">Act:</small> 
+                                    <strong th:text="${#numbers.formatDecimal(job.actualDistance, 1, 2)}">0</strong> km
+                                </div>
+                            </td>
+                            <td>
+                                <div>
+                                    <small class="text-muted">Est:</small> 
+                                    <span th:text="${#numbers.formatDecimal(job.estimatedCarbon, 0, 0)}">0</span>g
+                                </div>
+                                <div th:if="${job.actualCarbon != null}">
+                                    <small class="text-success">Act:</small> 
+                                    <strong th:text="${#numbers.formatDecimal(job.actualCarbon, 0, 0)}">0</strong>g
+                                </div>
+                            </td>
+                            <td>
+                                <span th:if="${job.actualDistance != null}" class="badge bg-success">✓ Tracked</span>
+                                <span th:if="${job.actualDistance == null}" class="badge bg-warning">No GPS</span>
+                            </td>
+                            <td>
+                                <span th:if="${job.actualCarbon != null}">
+                                    <span th:with="diff=${job.estimatedCarbon.subtract(job.actualCarbon).abs()},
+                                                  accuracy=${(1 - (diff.doubleValue() / job.actualCarbon.doubleValue())) * 100}">
+                                        <span th:classappend="${accuracy >= 90 ? 'text-success' : accuracy >= 70 ? 'text-warning' : 'text-danger'}"
+                                              th:text="${#numbers.formatDecimal(accuracy, 1, 1)} + '%'">0%</span>
+                                    </span>
+                                </span>
+                                <span th:if="${job.actualCarbon == null}" class="text-muted">N/A</span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="mt-4 text-center">
+        <a th:href="@{/admin/goals}" class="btn btn-secondary">← Back to Admin Dashboard</a>
+    </div>
+</div>
+
+<div th:replace="~{fragments/header :: scripts}"></div>
+</body>
+</html>

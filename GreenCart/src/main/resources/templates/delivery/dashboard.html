@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head}">
+    <title>Delivery Dashboard - GreenCart</title>
+</head>
+<body>
+<div th:replace="~{fragments/header :: mainHeader}"></div>
+
+<div class="container my-5">
+    <h1 class="text-center mb-4">🚚 Delivery Partner Dashboard</h1>
+
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- New Job Assignments (ASSIGNED status) - Need Accept/Reject -->
+    <div th:if="${#lists.size(jobs.?[status.name() == 'ASSIGNED']) > 0}" class="card mb-4 border-warning">
+        <div class="card-header bg-warning text-dark">
+            <h5 class="mb-0">⚠️ New Job Assignments - Action Required</h5>
+        </div>
+        <div class="card-body">
+            <div th:each="job : ${jobs.?[status.name() == 'ASSIGNED']}" class="card mb-3">
+                <div class="card-body">
+                    <div class="row align-items-center">
+                        <div class="col-md-8">
+                            <h6 class="mb-2">
+                                <span class="badge bg-warning text-dark me-2">NEW</span>
+                                <strong>Job #<span th:text="${job.id}">1</span></strong>
+                            </h6>
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <p class="mb-1">
+                                        <strong>📦 Order:</strong> #<span th:text="${job.orderId}">123</span>
+                                    </p>
+                                    <p class="mb-1">
+                                        <strong>📍 Pickup:</strong><br>
+                                        <span th:text="${job.pickupAddress}">Store Address</span>
+                                    </p>
+                                    <p class="mb-0">
+                                        <strong>🏠 Delivery:</strong><br>
+                                        <span th:text="${job.deliveryAddress}">Customer Address</span>
+                                    </p>
+                                </div>
+                                <div class="col-md-6">
+                                    <p class="mb-1">
+                                        <strong>📏 Est. Distance:</strong> <span th:text="${job.estimatedDistance}">0</span> km
+                                    </p>
+                                    <p class="mb-1">
+                                        <strong>🌍 Est. Carbon:</strong> <span th:text="${job.estimatedCarbon}">0</span>g CO₂e
+                                    </p>
+                                    <p class="mb-0">
+                                        <strong>🕐 Assigned:</strong> 
+                                        <small th:text="${#temporals.format(job.createdAt, 'MMM dd, yyyy HH:mm')}">Date</small>
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-4 text-end">
+                            <form th:action="@{/delivery/accept/{id}(id=${job.id})}" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-success btn-lg mb-2 w-100"
+                                        onclick="return confirm('Accept this delivery job?');">
+                                    ✅ Accept Job
+                                </button>
+                            </form>
+                            <form th:action="@{/delivery/reject/{id}(id=${job.id})}" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-danger btn-lg w-100"
+                                        onclick="return confirm('Are you sure you want to reject this job?');">
+                                    ❌ Reject Job
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Active Job Card -->
+    <div th:if="${activeJob != null}" class="card mb-4 border-success">
+        <div class="card-header bg-success text-white">
+            <h5 class="mb-0">🟢 Active Delivery</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-8">
+                    <h6><strong>Job #<span th:text="${activeJob.id}">1</span></strong></h6>
+                    <p class="mb-2">
+                        <strong>📦 Order ID:</strong> <span th:text="${activeJob.orderId}">123</span>
+                    </p>
+                    <p class="mb-2">
+                        <strong>📍 Pickup:</strong> <span th:text="${activeJob.pickupAddress}">Store Address</span>
+                    </p>
+                    <p class="mb-2">
+                        <strong>🏠 Delivery:</strong> <span th:text="${activeJob.deliveryAddress}">Customer Address</span>
+                    </p>
+                    <p class="mb-2">
+                        <strong>📏 Estimated Distance:</strong> <span th:text="${activeJob.estimatedDistance}">0</span> km
+                    </p>
+                    <p class="mb-0">
+                        <strong>🌍 Estimated Carbon:</strong> <span th:text="${activeJob.estimatedCarbon}">0</span>g CO₂
+                    </p>
+                </div>
+                <div class="col-md-4 text-end">
+                    <div class="alert alert-info mb-2">
+                        <small>📡 GPS Tracking Active</small>
+                    </div>
+                    <a th:href="@{/delivery/run/{id}(id=${activeJob.id})}" class="btn btn-success btn-lg mb-2">
+                        📱 View Live Tracking
+                    </a>
+                    <form th:action="@{/delivery/complete/{id}(id=${activeJob.id})}" method="post" 
+                          onsubmit="return confirm('Mark this delivery as complete?');">
+                        <button type="submit" class="btn btn-primary btn-lg w-100">
+                            ✓ Complete Delivery
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- All Jobs -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">📋 All Delivery Jobs</h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Job ID</th>
+                            <th>Order ID</th>
+                            <th>Status</th>
+                            <th>Distance</th>
+                            <th>Carbon</th>
+                            <th>Created</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="job : ${jobs}">
+                            <td><strong>#<span th:text="${job.id}">1</span></strong></td>
+                            <td><span th:text="${job.orderId}">123</span></td>
+                            <td>
+                                <span class="badge" 
+                                      th:classappend="${job.status.name() == 'ACTIVE' ? 'bg-success' : 
+                                                       job.status.name() == 'COMPLETED' ? 'bg-secondary' : 
+                                                       job.status.name() == 'ASSIGNED' ? 'bg-warning text-dark' :
+                                                       job.status.name() == 'PENDING' ? 'bg-info' :
+                                                       job.status.name() == 'CANCELLED' ? 'bg-danger' : 'bg-warning'}"
+                                      th:text="${job.status}">ASSIGNED</span>
+                            </td>
+                            <td>
+                                <span th:if="${job.actualDistance != null}">
+                                    <strong th:text="${job.actualDistance}">0</strong> km
+                                    <small class="text-muted">(actual)</small>
+                                </span>
+                                <span th:if="${job.actualDistance == null}">
+                                    <span th:text="${job.estimatedDistance}">0</span> km
+                                    <small class="text-muted">(est.)</small>
+                                </span>
+                            </td>
+                            <td>
+                                <span th:if="${job.actualCarbon != null}">
+                                    <strong th:text="${job.actualCarbon}">0</strong>g
+                                    <small class="text-success">✓</small>
+                                </span>
+                                <span th:if="${job.actualCarbon == null}">
+                                    <span th:text="${job.estimatedCarbon}">0</span>g
+                                </span>
+                            </td>
+                            <td>
+                                <small th:text="${#temporals.format(job.createdAt, 'MMM dd, HH:mm')}">Date</small>
+                            </td>
+                            <td>
+                                <!-- ASSIGNED status: Show in "New Assignments" section above -->
+                                <span th:if="${job.status.name() == 'ASSIGNED'}" class="text-muted">
+                                    <small>⬆️ See above</small>
+                                </span>
+                                <!-- PENDING status: Can start delivery -->
+                                <form th:if="${job.status.name() == 'PENDING'}" 
+                                      th:action="@{/delivery/start/{id}(id=${job.id})}" method="post">
+                                    <button type="submit" class="btn btn-primary btn-sm">
+                                        ▶️ Start Delivery
+                                    </button>
+                                </form>
+                                <!-- ACTIVE status: Track delivery -->
+                                <a th:if="${job.status.name() == 'ACTIVE'}" 
+                                   th:href="@{/delivery/run/{id}(id=${job.id})}" 
+                                   class="btn btn-success btn-sm">
+                                    📱 Track
+                                </a>
+                                <!-- COMPLETED status -->
+                                <span th:if="${job.status.name() == 'COMPLETED'}" class="text-success">
+                                    <small>✓ Done</small>
+                                </span>
+                                <!-- CANCELLED status -->
+                                <span th:if="${job.status.name() == 'CANCELLED'}" class="text-danger">
+                                    <small>✗ Rejected</small>
+                                </span>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/header :: scripts}"></div>
+</body>
+</html>

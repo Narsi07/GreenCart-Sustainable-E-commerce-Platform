@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Community Goals Management - GreenCart Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div th:replace="~{fragments/header :: mainHeader}"></div>
+
+<div class="container mt-4">
+    <h2>🌍 Community Goals Management</h2>
+    
+    <!-- Admin Navigation -->
+    <div class="mb-3">
+        <a th:href="@{/admin/goals/settings}" class="btn btn-secondary">⚙️ System Settings</a>
+        <a th:href="@{/admin/delivery-report}" class="btn btn-info">📊 Delivery Carbon Report</a>
+    </div>
+    
+    <!-- Success/Error Messages -->
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${success}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Active Goal Display -->
+    <div th:if="${activeGoal}" class="card mb-4 border-success">
+        <div class="card-header bg-success text-white">
+            <h4>🎯 Currently Active Goal</h4>
+        </div>
+        <div class="card-body">
+            <h5 th:text="${activeGoal.title}">Goal Title</h5>
+            <p class="text-muted">
+                <strong>SDG [[${activeGoal.sdgNumber}]]:</strong> <span th:text="${activeGoal.sdgName}"></span>
+            </p>
+            <p th:text="${activeGoal.description}">Goal description</p>
+            
+            <div class="mb-3">
+                <label>Progress: $<span th:text="${#numbers.formatDecimal(activeGoal.currentAmount, 1, 2)}">0.00</span> / 
+                        $<span th:text="${#numbers.formatDecimal(activeGoal.targetAmount, 1, 2)}">1000.00</span></label>
+                <div class="progress" style="height: 30px;">
+                    <div class="progress-bar bg-success" role="progressbar" 
+                         th:style="'width: ' + ${activeGoal.progressPercentage} + '%'"
+                         th:text="${activeGoal.progressPercentage} + '%'">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create New Goal Form (Story 1.1) -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h4>➕ Create New Community Goal</h4>
+        </div>
+        <div class="card-body">
+            <form th:action="@{/admin/goals/create}" th:object="${newGoal}" method="post">
+                <div class="row">
+                    <div class="col-md-8">
+                        <div class="mb-3">
+                            <label for="title" class="form-label">Goal Title *</label>
+                            <input type="text" th:field="*{title}" class="form-control" id="title" 
+                                   placeholder="e.g., Fund 1,000 meals for children" required/>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="mb-3">
+                            <label for="targetAmount" class="form-label">Target Amount ($) *</label>
+                            <input type="number" step="0.01" th:field="*{targetAmount}" class="form-control" 
+                                   id="targetAmount" placeholder="1000.00" required/>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="sdgNumber" class="form-label">SDG Number *</label>
+                            <select th:field="*{sdgNumber}" class="form-select" id="sdgNumber" required>
+                                <option value="">Select SDG Goal</option>
+                                <option value="1">SDG 1: No Poverty</option>
+                                <option value="2">SDG 2: Zero Hunger</option>
+                                <option value="3">SDG 3: Good Health and Well-being</option>
+                                <option value="4">SDG 4: Quality Education</option>
+                                <option value="5">SDG 5: Gender Equality</option>
+                                <option value="6">SDG 6: Clean Water and Sanitation</option>
+                                <option value="7">SDG 7: Affordable and Clean Energy</option>
+                                <option value="8">SDG 8: Decent Work and Economic Growth</option>
+                                <option value="9">SDG 9: Industry, Innovation and Infrastructure</option>
+                                <option value="10">SDG 10: Reduced Inequalities</option>
+                                <option value="11">SDG 11: Sustainable Cities and Communities</option>
+                                <option value="12">SDG 12: Responsible Consumption and Production</option>
+                                <option value="13">SDG 13: Climate Action</option>
+                                <option value="14">SDG 14: Life Below Water</option>
+                                <option value="15">SDG 15: Life on Land</option>
+                                <option value="16">SDG 16: Peace, Justice and Strong Institutions</option>
+                                <option value="17">SDG 17: Partnerships for the Goals</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="mb-3">
+                            <label for="sdgName" class="form-label">SDG Name *</label>
+                            <input type="text" th:field="*{sdgName}" class="form-control" id="sdgName" 
+                                   placeholder="e.g., Zero Hunger" required/>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label for="description" class="form-label">Description</label>
+                    <textarea th:field="*{description}" class="form-control" id="description" rows="2"
+                              placeholder="Brief description of how this goal helps the community"></textarea>
+                </div>
+
+                <button type="submit" class="btn btn-primary">Create Goal</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- All Goals List (Story 1.2) -->
+    <div class="card">
+        <div class="card-header">
+            <h4>📋 All Community Goals</h4>
+        </div>
+        <div class="card-body">
+            <div th:if="${#lists.isEmpty(goals)}" class="alert alert-info">
+                No goals created yet. Create your first community goal above!
+            </div>
+
+            <div class="table-responsive" th:if="${!#lists.isEmpty(goals)}">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>SDG</th>
+                            <th>Title</th>
+                            <th>Progress</th>
+                            <th>Status</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="goal : ${goals}" th:classappend="${goal.active} ? 'table-success' : ''">
+                            <td><strong th:text="'SDG ' + ${goal.sdgNumber}">SDG 2</strong></td>
+                            <td>
+                                <strong th:text="${goal.title}">Goal Title</strong><br/>
+                                <small class="text-muted" th:text="${goal.sdgName}">SDG Name</small>
+                            </td>
+                            <td>
+                                <small>$<span th:text="${#numbers.formatDecimal(goal.currentAmount, 1, 2)}">0.00</span> / 
+                                       $<span th:text="${#numbers.formatDecimal(goal.targetAmount, 1, 2)}">1000</span></small><br/>
+                                <div class="progress" style="height: 20px;">
+                                    <div class="progress-bar" role="progressbar" 
+                                         th:style="'width: ' + ${goal.progressPercentage} + '%'"
+                                         th:text="${goal.progressPercentage} + '%'">
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                <span th:if="${goal.active}" class="badge bg-success">ACTIVE</span>
+                                <span th:if="${goal.completed}" class="badge bg-secondary">COMPLETED</span>
+                                <span th:if="${!goal.active && !goal.completed}" class="badge bg-warning">INACTIVE</span>
+                            </td>
+                            <td>
+                                <form th:if="${!goal.active && !goal.completed}" 
+                                      th:action="@{/admin/goals/activate/{id}(id=${goal.id})}" 
+                                      method="post" style="display: inline;">
+                                    <button type="submit" class="btn btn-sm btn-success">Activate</button>
+                                </form>
+                                <form th:if="${!goal.active}" 
+                                      th:action="@{/admin/goals/delete/{id}(id=${goal.id})}" 
+                                      method="post" style="display: inline;">
+                                    <button type="submit" class="btn btn-sm btn-danger" 
+                                            onclick="return confirm('Are you sure you want to delete this goal?')">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Settings Link -->
+    <div class="mt-4 mb-4">
+        <a th:href="@{/admin/goals/settings}" class="btn btn-secondary">⚙️ System Settings</a>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head}">
+    <title>Delivery Jobs - Admin - GreenCart</title>
+</head>
+<body>
+<div th:replace="~{fragments/header :: mainHeader}"></div>
+
+<div class="container my-5" style="padding-top: 80px;">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h1>🚚 Delivery Jobs Management</h1>
+        <a th:href="@{/admin/delivery-jobs/create}" class="btn btn-success">
+            ➕ Create New Job
+        </a>
+    </div>
+
+    <!-- Success/Error Messages -->
+    <div th:if="${successMessage}" class="alert alert-success alert-dismissible fade show">
+        <span th:text="${successMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show">
+        <span th:text="${errorMessage}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Jobs Table -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">All Delivery Jobs</h5>
+        </div>
+        <div class="card-body">
+            <div th:if="${jobs.isEmpty()}" class="text-center py-5">
+                <p class="text-muted">No delivery jobs yet</p>
+                <a th:href="@{/admin/delivery-jobs/create}" class="btn btn-primary">Create First Job</a>
+            </div>
+
+            <div th:unless="${jobs.isEmpty()}" class="table-responsive">
+                <table class="table table-hover">
+                    <thead>
+                        <tr>
+                            <th>Job ID</th>
+                            <th>Order ID</th>
+                            <th>Delivery Partner</th>
+                            <th>Status</th>
+                            <th>Estimated Distance</th>
+                            <th>Estimated Carbon</th>
+                            <th>Actual Distance</th>
+                            <th>Actual Carbon</th>
+                            <th>Created</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="job : ${jobs}">
+                            <td th:text="${job.id}">1</td>
+                            <td th:text="${job.orderId}">123</td>
+                            <td th:text="${job.deliveryPartnerName}">John</td>
+                            <td>
+                                <span class="badge" 
+                                      th:classappend="${job.status == 'COMPLETED'} ? 'bg-success' : 
+                                                      (${job.status == 'ACTIVE'} ? 'bg-primary' : 'bg-warning')"
+                                      th:text="${job.status}">
+                                    PENDING
+                                </span>
+                            </td>
+                            <td th:text="${job.estimatedDistance} + ' km'">5.2 km</td>
+                            <td th:text="${job.estimatedCarbon} + 'g'">1040g</td>
+                            <td>
+                                <span th:if="${job.actualDistance != null}" 
+                                      th:text="${job.actualDistance} + ' km'">5.5 km</span>
+                                <span th:unless="${job.actualDistance != null}" class="text-muted">-</span>
+                            </td>
+                            <td>
+                                <span th:if="${job.actualCarbon != null}" 
+                                      th:text="${job.actualCarbon} + 'g'">1100g</span>
+                                <span th:unless="${job.actualCarbon != null}" class="text-muted">-</span>
+                            </td>
+                            <td th:text="${#temporals.format(job.createdAt, 'MMM dd, HH:mm')}">Nov 2, 10:00</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats -->
+    <div class="row mt-4">
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 th:text="${jobs.size()}">0</h3>
+                    <p class="text-muted mb-0">Total Jobs</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 th:text="${#lists.size(jobs.?[status.toString() == 'ACTIVE'])}">0</h3>
+                    <p class="text-muted mb-0">Active</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 th:text="${#lists.size(jobs.?[status.toString() == 'COMPLETED'])}">0</h3>
+                    <p class="text-muted mb-0">Completed</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card text-center">
+                <div class="card-body">
+                    <h3 th:text="${#lists.size(jobs.?[status.name() == 'PENDING'])}">0</h3>
+                    <p class="text-muted mb-0">Pending</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/header :: scripts}"></div>
+</body>
+</html>

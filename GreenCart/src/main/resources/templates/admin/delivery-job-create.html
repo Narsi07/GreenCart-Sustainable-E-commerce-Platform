@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head}">
+    <title>Create Delivery Job - Admin - GreenCart</title>
+</head>
+<body>
+<div th:replace="~{fragments/header :: mainHeader}"></div>
+
+<div class="container my-5" style="padding-top: 80px;">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0">🚚 Create New Delivery Job</h4>
+                </div>
+                <div class="card-body">
+                    <!-- Error Messages -->
+                    <div th:if="${errorMessage}" class="alert alert-danger alert-dismissible fade show">
+                        <span th:text="${errorMessage}"></span>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                    </div>
+
+                    <form th:action="@{/admin/delivery-jobs/create}" method="post">
+                        <!-- Select Order -->
+                        <div class="mb-3">
+                            <label for="orderId" class="form-label">
+                                <strong>📦 Select Order</strong>
+                            </label>
+                            <select class="form-select" id="orderId" name="orderId" required>
+                                <option value="">-- Choose an order --</option>
+                                <option th:each="order : ${orders}" 
+                                        th:value="${order.id}"
+                                        th:text="'Order #' + ${order.id} + ' - ' + ${order.buyerAddress}">
+                                    Order #123 - 123 Main St
+                                </option>
+                            </select>
+                            <small class="form-text text-muted">
+                                Select the order to create a delivery job for
+                            </small>
+                        </div>
+
+                        <!-- Select Delivery Partner -->
+                        <div class="mb-3">
+                            <label for="deliveryPartnerId" class="form-label">
+                                <strong>👤 Assign Delivery Partner</strong>
+                            </label>
+                            <select class="form-select" id="deliveryPartnerId" name="deliveryPartnerId" required>
+                                <option value="">-- Choose delivery partner --</option>
+                                <option th:each="partner : ${deliveryPartners}" 
+                                        th:value="${partner.id}"
+                                        th:text="${partner.email}">
+                                    john@example.com
+                                </option>
+                            </select>
+                            <small class="form-text text-muted">
+                                Assign this delivery to a delivery partner
+                            </small>
+                        </div>
+
+                        <!-- Estimated Distance -->
+                        <div class="mb-3">
+                            <label for="estimatedDistance" class="form-label">
+                                <strong>📏 Estimated Distance (km)</strong>
+                            </label>
+                            <input type="number" 
+                                   class="form-control" 
+                                   id="estimatedDistance" 
+                                   name="estimatedDistance" 
+                                   step="0.01" 
+                                   min="0.1"
+                                   placeholder="e.g., 5.5"
+                                   required>
+                            <small class="form-text text-muted">
+                                Enter the estimated distance for this delivery
+                            </small>
+                        </div>
+
+                        <!-- Info Box -->
+                        <div class="alert alert-info">
+                            <strong>ℹ️ How GPS Tracking Works:</strong>
+                            <ul class="mb-0 mt-2">
+                                <li>Estimated carbon: <code>distance × 200g CO₂/km</code></li>
+                                <li>Delivery partner starts GPS tracking on their device</li>
+                                <li>Location is logged every 30 seconds</li>
+                                <li>Actual distance calculated using Haversine formula</li>
+                                <li>Actual carbon calculated from GPS route</li>
+                            </ul>
+                        </div>
+
+                        <!-- Buttons -->
+                        <div class="d-grid gap-2 d-md-flex justify-content-md-end">
+                            <a th:href="@{/admin/delivery-jobs}" class="btn btn-secondary">
+                                Cancel
+                            </a>
+                            <button type="submit" class="btn btn-success">
+                                ✓ Create Delivery Job
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Testing Guide -->
+            <div class="card mt-4">
+                <div class="card-header">
+                    <h5 class="mb-0">🧪 Testing Guide</h5>
+                </div>
+                <div class="card-body">
+                    <p><strong>To test GPS-based carbon tracking:</strong></p>
+                    <ol>
+                        <li>Create a delivery job with estimated distance (e.g., 5 km)</li>
+                        <li>Login as the assigned delivery partner</li>
+                        <li>Go to Delivery Dashboard</li>
+                        <li>Click "Start Delivery" on the job</li>
+                        <li>Allow browser GPS access when prompted</li>
+                        <li>Watch GPS points being logged every 30 seconds</li>
+                        <li>Click "Complete Delivery" to calculate actual carbon</li>
+                        <li>View results in Admin Delivery Report or Order History</li>
+                    </ol>
+                    <div class="alert alert-warning mb-0">
+                        <strong>⚠️ Note:</strong> For testing on a stationary device, GPS coordinates 
+                        will be similar, resulting in minimal distance. For realistic testing, 
+                        use a mobile device while moving or simulate coordinates.
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/header :: scripts}"></div>
+</body>
+</html>

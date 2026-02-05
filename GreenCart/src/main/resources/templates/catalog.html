@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head}">
+    <title>Catalog - GreenCart</title>
+</head>
+<body>
+<div th:replace="~{fragments/header :: mainHeader}"></div>
+
+<div class="container my-5">
+    <!-- Story 2.1 - Community Goal Progress Bar -->
+    <div th:if="${activeGoal}" class="card mb-4 shadow-sm border-success">
+        <div class="card-body">
+            <div class="row align-items-center">
+                <div class="col-md-8">
+                    <h5 class="mb-2">🌍 <strong th:text="${activeGoal.title}">Community Goal</strong></h5>
+                    <p class="text-muted mb-2">
+                        <strong>SDG [[${activeGoal.sdgNumber}]]:</strong> <span th:text="${activeGoal.sdgName}">SDG Name</span>
+                    </p>
+                    <p class="mb-2" th:text="${activeGoal.description}">Help us achieve this goal by shopping with GreenCart!</p>
+                    <div class="progress" style="height: 25px;">
+                        <div class="progress-bar progress-bar-striped progress-bar-animated bg-success" 
+                             role="progressbar" 
+                             th:style="'width: ' + ${activeGoal.progressPercentage} + '%'"
+                             th:text="${activeGoal.progressPercentage} + '% Complete'">
+                        </div>
+                    </div>
+                    <small class="text-muted mt-1 d-block">
+                        $<span th:text="${#numbers.formatDecimal(activeGoal.currentAmount, 1, 2)}">0.00</span> raised of 
+                        $<span th:text="${#numbers.formatDecimal(activeGoal.targetAmount, 1, 2)}">1000.00</span> goal
+                    </small>
+                </div>
+                <div class="col-md-4 text-center">
+                    <div class="p-3 bg-light rounded">
+                        <h3 class="text-success mb-0" th:text="${activeGoal.progressPercentage} + '%'">0%</h3>
+                        <small class="text-muted">Complete</small>
+                    </div>
+                    <small class="text-muted mt-2 d-block">Every purchase contributes!</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row mb-4">
+        <div class="col-md-12">
+            <h1 class="text-center mb-3">🌿 Sustainable Product Catalog</h1>
+            <p class="text-center text-muted">Shop eco-friendly products and reduce your carbon footprint!</p>
+            
+            <!-- Search bar -->
+            <div class="row justify-content-center mb-4">
+                <div class="col-md-6">
+                    <input type="text" id="product-search" class="form-control" placeholder="🔍 Search products, tags, or descriptions...">
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row" id="product-list">
+        <div class="col-md-4 mb-4" th:each="p : ${products}">
+            <div class="card product-card h-100">
+                <div class="product-image">
+                    <!-- Product image placeholder with emoji added by JS -->
+                </div>
+                <div class="card-body">
+                    <h5 class="card-title" th:text="${p.name}">Product Name</h5>
+                    <p class="card-text text-muted" th:text="${p.description}">Description</p>
+                    
+                    <div class="product-tags mb-2" th:if="${p.tags}">
+                        <span class="badge me-1" 
+                              th:each="tag : ${#strings.arraySplit(p.tags, ',')}"
+                              th:classappend="${#strings.toLowerCase(#strings.trim(tag)) == 'organic' ? 'badge-organic' : 
+                                             #strings.toLowerCase(#strings.trim(tag)) == 'local' ? 'badge-local' : 
+                                             #strings.toLowerCase(#strings.trim(tag)) == 'sustainable' ? 'badge-sustainable' : 
+                                             #strings.toLowerCase(#strings.trim(tag)) == 'fair-trade' ? 'badge-fair-trade' : 
+                                             #strings.toLowerCase(#strings.trim(tag)) == 'low-packaging' ? 'badge-low-packaging' : 
+                                             'badge-imported'}"
+                              th:text="${#strings.trim(tag)}">Tag</span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <span class="h4 mb-0 text-success">₹<span th:text="${p.price}">0.00</span></span>
+                        <span class="badge bg-secondary" th:if="${p.stock > 0}">
+                            <span th:text="${p.stock}">0</span> in stock
+                        </span>
+                        <span class="badge bg-danger" th:if="${p.stock <= 0}">Out of Stock</span>
+                    </div>
+                    
+                    <div class="d-flex justify-content-between align-items-center">
+                        <small class="text-muted">📍 <span th:text="${p.location}">Location</span></small>
+                    </div>
+                </div>
+                <div class="card-footer bg-transparent border-0">
+                    <form th:action="@{/cart/add}" method="post" onsubmit="return false;">
+                        <input type="hidden" name="productId" th:value="${p.id}">
+                        <button type="button" 
+                                class="btn btn-success w-100 ripple" 
+                                th:disabled="${p.stock <= 0}"
+                                th:onclick="'addToCart(' + ${p.id} + ', this)'">
+                            <span th:if="${p.stock > 0}">🛒 Add to Cart</span>
+                            <span th:if="${p.stock <= 0}">Out of Stock</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="row" th:if="${#lists.isEmpty(products)}">
+        <div class="col-12 text-center py-5">
+            <h3 class="text-muted">No products available</h3>
+            <p>Check back soon for sustainable products!</p>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/header :: scripts}"></div>
+</body>
+</html>

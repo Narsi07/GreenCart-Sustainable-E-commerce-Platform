@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head}">
+    <title>Shopping Cart - GreenCart</title>
+</head>
+<body>
+<div th:replace="~{fragments/header :: mainHeader}"></div>
+
+<div class="container my-5">
+    <h1 class="text-center mb-4">🛒 Shopping Cart</h1>
+    
+    <div th:if="${items.isEmpty()}" class="alert alert-info text-center fade-in">
+        <h4>Your cart is empty</h4>
+        <p>Start shopping for sustainable products!</p>
+        <a th:href="@{/products}" class="btn btn-success mt-2">🌱 Browse Products</a>
+    </div>
+    
+    <div th:unless="${items.isEmpty()}">
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">Cart Items</h5>
+            </div>
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table table-hover mb-0">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Price</th>
+                                <th>Quantity</th>
+                                <th>Subtotal</th>
+                                <th>Tags</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="item : ${items}">
+                                <td>
+                                    <strong th:text="${item.productName}">Product Name</strong>
+                                    <br>
+                                    <small class="text-muted">📍 <span th:text="${item.productLocation}">Location</span></small>
+                                </td>
+                                <td><span class="text-success">₹<span th:text="${item.productPrice}">0.00</span></span></td>
+                                <td><span class="badge bg-secondary" th:text="${item.quantity}">1</span></td>
+                                <td><strong>₹<span th:text="${item.subtotal}">0.00</span></strong></td>
+                                <td>
+                                    <span class="badge me-1" 
+                                          th:each="tag : ${#strings.arraySplit(item.productTags, ',')}"
+                                          th:classappend="${#strings.toLowerCase(#strings.trim(tag)) == 'organic' ? 'badge-organic' : 
+                                                         #strings.toLowerCase(#strings.trim(tag)) == 'local' ? 'badge-local' : 
+                                                         #strings.toLowerCase(#strings.trim(tag)) == 'sustainable' ? 'badge-sustainable' : 
+                                                         #strings.toLowerCase(#strings.trim(tag)) == 'fair-trade' ? 'badge-fair-trade' : 
+                                                         #strings.toLowerCase(#strings.trim(tag)) == 'low-packaging' ? 'badge-low-packaging' : 
+                                                         'badge-imported'}"
+                                          th:text="${#strings.trim(tag)}">Tag</span>
+                                </td>
+                                <td>
+                                    <form th:action="@{/cart/remove}" method="post" class="d-inline" onsubmit="return false;">
+                                        <input type="hidden" name="cartItemId" th:value="${item.id}"/>
+                                        <button type="button" 
+                                                class="btn btn-danger btn-sm ripple"
+                                                th:onclick="'removeFromCart(' + ${item.id} + ', this)'">
+                                            🗑️ Remove
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row mt-4">
+            <div class="col-md-6 mb-4">
+                <div class="card h-100">
+                    <div class="carbon-display" th:data-base-carbon="${carbonFootprint}">
+                        <h5 class="mb-3">🌍 Carbon Footprint Estimate</h5>
+                        <div class="d-flex align-items-center mb-2">
+                            <span class="display-4 text-white carbon-value" th:text="${carbonFootprint}">0.00</span>
+                            <span class="h5 ms-2 text-white-50">kg CO₂</span>
+                        </div>
+                        <p class="text-white-50 mb-3">Based on estimated delivery distance and product sustainability</p>
+                        
+                        <div class="progress" style="height: 8px;">
+                            <div class="progress-bar" role="progressbar" 
+                                 th:style="'width:' + ${carbonFootprint < 5 ? (carbonFootprint / 5.0 * 100) : 100} + '%'"
+                                 th:classappend="${carbonFootprint < 2 ? 'bg-success' : carbonFootprint < 4 ? 'bg-warning' : 'bg-danger'}">
+                            </div>
+                        </div>
+                        <small class="text-white-50 mt-2 d-block">
+                            <span th:if="${carbonFootprint < 2}" class="text-success">✓ Excellent!</span>
+                            <span th:if="${carbonFootprint >= 2 and carbonFootprint < 4}" class="text-warning">⚠ Good</span>
+                            <span th:if="${carbonFootprint >= 4}" class="text-danger">⚠ Consider community pickup</span>
+                        </small>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-md-6 mb-4">
+                <div class="eco-points h-100">
+                    <h5 class="mb-3">⭐ Eco-Points Reward</h5>
+                    <div class="d-flex align-items-center mb-2">
+                        <span class="display-3 eco-points-value" th:text="${ecoPoints}">0</span>
+                        <span class="h5 ms-2">points</span>
+                    </div>
+                    <p class="mb-0">Earn rewards for sustainable shopping!</p>
+                    <small class="text-white-50">Redeem points for discounts on future orders</small>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">💰 Order Summary</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="d-flex justify-content-between mb-2">
+                            <span class="h5">Subtotal:</span>
+                            <span class="h5 text-success">₹<span th:text="${total}">0.00</span></span>
+                        </div>
+                        
+                        <!-- Story 2.2 - Show community contribution -->
+                        <div th:if="${hasActiveGoal}" class="d-flex justify-content-between mb-3 text-muted">
+                            <span>
+                                <small>🌍 Community Goal Contribution ([[${contributionPercentage}]]%):</small>
+                            </span>
+                            <span>
+                                <small class="text-success">₹<span th:text="${#numbers.formatDecimal(contributionAmount, 1, 2)}">0.00</span></small>
+                            </span>
+                        </div>
+                        
+                        <hr/>
+                        
+                        <div class="d-flex justify-content-between mb-3">
+                            <span class="h4"><strong>Total:</strong></span>
+                            <span class="h3 text-success"><strong>₹<span th:text="${total}">0.00</span></strong></span>
+                        </div>
+                        
+                        <div th:if="${hasActiveGoal}" class="alert alert-info py-2 mb-3">
+                            <small>
+                                💚 <strong>₹<span th:text="${#numbers.formatDecimal(contributionAmount, 1, 2)}">0.00</span></strong> from your purchase will help achieve our community goal!
+                            </small>
+                        </div>
+                        
+                        <!-- Story 3.1, 3.2, 3.3 - Eco Points Redemption Section -->
+                        <div th:if="${canRedeemPoints}" class="card mb-3 border-warning">
+                            <div class="card-header bg-warning bg-opacity-10">
+                                <h6 class="mb-0">⭐ Redeem Your Eco-Points</h6>
+                            </div>
+                            <div class="card-body">
+                                <div class="mb-2">
+                                    <strong>Your Balance:</strong> 
+                                    <span class="text-success" th:text="${userEcoPoints}">0</span> points 
+                                    = <strong>₹<span th:text="${#numbers.formatDecimal(pointsValue, 1, 2)}">0.00</span></strong>
+                                </div>
+                                <small class="text-muted d-block mb-2">
+                                    Redemption Rate: [[${redemptionRate}]] points = ₹1.00
+                                </small>
+                                <small class="text-muted d-block mb-3">
+                                    You can redeem up to <strong>[[${maxRedeemablePoints}]] points</strong> 
+                                    (₹<span th:text="${#numbers.formatDecimal(maxRedeemableValue, 1, 2)}">0.00</span>) for this order
+                                </small>
+                                
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="redeemPointsCheck" 
+                                           onchange="togglePointsRedemption()">
+                                    <label class="form-check-label" for="redeemPointsCheck">
+                                        <strong>Apply Eco-Points to this order</strong>
+                                    </label>
+                                </div>
+                                
+                                <div id="pointsRedemptionInput" style="display: none;">
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" id="pointsToRedeemInput" 
+                                               name="pointsToRedeem" min="0" 
+                                               th:max="${maxRedeemablePoints}" 
+                                               th:value="${maxRedeemablePoints}"
+                                               placeholder="Enter points to redeem"
+                                               onchange="updatePointsDiscount()">
+                                        <button class="btn btn-outline-warning" type="button" 
+                                                th:onclick="'document.getElementById(\'pointsToRedeemInput\').value = ' + ${maxRedeemablePoints} + '; updatePointsDiscount();'">
+                                            Use Maximum
+                                        </button>
+                                    </div>
+                                    <small class="text-muted">Discount: ₹<span id="pointsDiscountDisplay">0.00</span></small>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <form th:action="@{/cart/checkout}" method="post" onsubmit="return validateCheckout(this)" id="checkoutForm">
+                            <!-- Hidden inputs for points redemption -->
+                            <input type="hidden" id="redeemPointsHidden" name="redeemPoints" value="false">
+                            <input type="hidden" id="pointsToRedeemHidden" name="pointsToRedeem" value="0">
+                            
+                            <div class="mb-3">
+                                <label class="form-label"><strong>📍 Delivery Address</strong></label>
+                                <input type="text" name="buyerAddress" class="form-control" 
+                                       placeholder="e.g., Boston, MA or Cambridge, MA" 
+                                       value="Boston, MA" required>
+                                <small class="text-muted">Your address will be used for delivery optimization</small>
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label"><strong>�🚚 Delivery Method</strong></label>
+                                <select name="deliveryMethod" class="form-select" required>
+                                    <option value="">-- Select delivery method --</option>
+                                    <option value="STANDARD">🚚 Standard Delivery</option>
+                                    <option value="COMMUNITY_PICKUP">📦 Community Pickup Point (Lower Carbon! 30% reduction)</option>
+                                </select>
+                                <small class="text-muted">Community pickup reduces carbon footprint by using centralized collection points</small>
+                            </div>
+                            <button type="submit" class="btn btn-success btn-lg w-100 ripple">
+                                ✓ Proceed to Checkout
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/header :: scripts}"></div>
+
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    var redemptionRate = [[${redemptionRate ?: 100}]];
+    var maxRedeemablePoints = [[${maxRedeemablePoints ?: 0}]];
+    
+    function togglePointsRedemption() {
+        var checkbox = document.getElementById('redeemPointsCheck');
+        var inputDiv = document.getElementById('pointsRedemptionInput');
+        var hiddenRedeem = document.getElementById('redeemPointsHidden');
+        
+        if (checkbox.checked) {
+            inputDiv.style.display = 'block';
+            hiddenRedeem.value = 'true';
+            updatePointsDiscount();
+        } else {
+            inputDiv.style.display = 'none';
+            hiddenRedeem.value = 'false';
+            document.getElementById('pointsToRedeemHidden').value = '0';
+            document.getElementById('pointsDiscountDisplay').textContent = '0.00';
+        }
+    }
+    
+    function updatePointsDiscount() {
+        var pointsInput = document.getElementById('pointsToRedeemInput');
+        var points = parseInt(pointsInput.value) || 0;
+        
+        // Validate points
+        if (points > maxRedeemablePoints) {
+            points = maxRedeemablePoints;
+            pointsInput.value = points;
+        }
+        if (points < 0) {
+            points = 0;
+            pointsInput.value = 0;
+        }
+        
+        // Calculate discount
+        var discount = (points / redemptionRate).toFixed(2);
+        document.getElementById('pointsDiscountDisplay').textContent = discount;
+        document.getElementById('pointsToRedeemHidden').value = points;
+    }
+    
+    function validateCheckout(form) {
+        var deliveryMethod = form.deliveryMethod.value;
+        if (!deliveryMethod) {
+            alert('Please select a delivery method');
+            return false;
+        }
+        return true;
+    }
+    /*]]>*/
+</script>
+
+</body>
+</html>

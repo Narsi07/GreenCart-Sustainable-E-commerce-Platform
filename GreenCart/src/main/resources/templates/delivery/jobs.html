@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Delivery Jobs - GreenCart</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+    <link href="/css/style.css" rel="stylesheet">
+</head>
+<body>
+<div th:replace="~{fragments/header :: mainHeader}"></div>
+
+<div class="container mt-4">
+    <h2>🚚 Available Delivery Jobs</h2>
+    
+    <!-- Optimized Delivery Runs (Batched Orders) -->
+    <div th:if="${!deliveryRuns.isEmpty()}" class="mb-5">
+        <h3 class="mb-3">🎯 Optimized Delivery Runs <span class="badge bg-success">Eco-Friendly Batching</span></h3>
+        <p class="text-muted">These runs combine multiple orders to the same pickup point, reducing carbon footprint!</p>
+        
+        <div class="card mb-3 border-success" th:each="run : ${deliveryRuns}">
+            <div class="card-header bg-success text-white">
+                <h5 class="mb-0">
+                    📦 Delivery Run #<span th:text="${run.id}">1</span>
+                    <span class="badge bg-light text-success ms-2"><span th:text="${run.orderCount}">0</span> Orders Batched</span>
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-8">
+                        <p><strong>📍 Pickup Point:</strong> <span th:text="${run.pickupPointLocation}">Location</span></p>
+                        <p><strong>🕐 Scheduled:</strong> <span th:text="${#temporals.format(run.scheduledTime, 'MMM dd, yyyy HH:mm')}">Time</span></p>
+                        <p><strong>📏 Total Distance:</strong> <span th:text="${run.totalDistance}">0.00</span> km</p>
+                        <p><strong>🌍 Carbon Footprint:</strong> 
+                            <span class="text-success fw-bold" th:text="${run.estimatedCarbon}">0.00</span> kg CO₂
+                            <span class="badge bg-success ms-2">30% Savings from Batching!</span>
+                        </p>
+                        <p><strong>📦 Orders:</strong> <span th:text="${run.orderCount}">0</span> orders to deliver</p>
+                        <p><strong>Status:</strong> 
+                            <span class="badge" 
+                                  th:classappend="${run.status == 'PENDING' ? 'bg-warning' : 'bg-info'}" 
+                                  th:text="${run.status}">PENDING</span>
+                        </p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <div class="mb-3">
+                            <div class="alert alert-success mb-2">
+                                <strong>💰 Higher Earnings!</strong><br>
+                                Multiple orders in one trip
+                            </div>
+                        </div>
+                        <form th:action="@{/delivery/claim-run/{id}(id=${run.id})}" method="post">
+                            <button type="submit" class="btn btn-success btn-lg w-100">
+                                ✓ Claim Batch Run
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Individual Delivery Jobs -->
+    <div th:if="${!jobs.isEmpty()}">
+        <h3 class="mb-3">📋 Individual Delivery Jobs</h3>
+        
+        <div th:if="${jobs.isEmpty()}" class="alert alert-info">
+            No individual delivery jobs available at the moment.
+        </div>
+        
+        <div class="card mb-3" th:each="job : ${jobs}">
+            <div class="card-body">
+                <h5 class="card-title">Order #<span th:text="${job.id}">1</span></h5>
+                <div class="row">
+                    <div class="col-md-8">
+                        <p><strong>💰 Total Amount:</strong> ₹<span th:text="${job.totalAmount}">0.00</span></p>
+                        <p><strong>🚚 Delivery Method:</strong> <span th:text="${job.deliveryMethod}">STANDARD</span></p>
+                        <p><strong>🌍 Carbon Footprint:</strong> <span th:text="${job.carbonFootprint}">0.00</span> kg CO₂</p>
+                        <p><strong>Status:</strong> <span class="badge bg-warning" th:text="${job.status}">AWAITING_PICKUP</span></p>
+                    </div>
+                    <div class="col-md-4 text-end">
+                        <form th:action="@{/delivery/claim/{id}(id=${job.id})}" method="post">
+                            <button type="submit" class="btn btn-primary">Claim Job</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Empty State -->
+    <div th:if="${jobs.isEmpty() && deliveryRuns.isEmpty()}" class="alert alert-info text-center">
+        <h4>No delivery jobs available at the moment</h4>
+        <p>Check back later for new opportunities!</p>
+    </div>
+</div>
+
+<div th:replace="~{fragments/header :: scripts}"></div>
+</body>
+</html>

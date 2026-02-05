@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>System Settings - GreenCart Admin</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet"/>
+    <link rel="stylesheet" th:href="@{/css/style.css}"/>
+</head>
+<body>
+<div th:replace="~{fragments/header :: mainHeader}"></div>
+
+<div class="container mt-4">
+    <h2>⚙️ System Settings</h2>
+    
+    <!-- Success/Error Messages -->
+    <div th:if="${success}" class="alert alert-success alert-dismissible fade show" role="alert">
+        <span th:text="${success}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+    <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+        <span th:text="${error}"></span>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+
+    <!-- Story 1.3 - Contribution Percentage Setting -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h4>💰 Community Goal Contribution Percentage</h4>
+        </div>
+        <div class="card-body">
+            <p class="text-muted">
+                Set the percentage of each purchase that is automatically contributed to the active community goal.
+            </p>
+            <form th:action="@{/admin/goals/settings/contribution}" method="post">
+                <div class="row align-items-end">
+                    <div class="col-md-4">
+                        <label for="contributionValue" class="form-label">Contribution Percentage</label>
+                        <div class="input-group">
+                            <input type="number" step="0.1" min="0" max="100" class="form-control" 
+                                   id="contributionValue" name="value" 
+                                   th:value="${settings.?[settingKey == 'contribution_percentage'][0]?.settingValue}" 
+                                   required/>
+                            <span class="input-group-text">%</span>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <button type="submit" class="btn btn-primary">Update Contribution %</button>
+                    </div>
+                </div>
+                <small class="form-text text-muted mt-2 d-block">
+                    Current value: <strong th:text="${settings.?[settingKey == 'contribution_percentage'][0]?.settingValue} + '%'">1.0%</strong>
+                    <br/>Example: If set to 1%, a $100 purchase will contribute $1.00 to the active goal.
+                </small>
+            </form>
+        </div>
+    </div>
+
+    <!-- Story 1.4 - Eco-Point Redemption Rate Setting -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h4>🌟 Eco-Point Redemption Rate</h4>
+        </div>
+        <div class="card-body">
+            <p class="text-muted">
+                Set the number of eco points that equal $1.00 when buyers redeem their points.
+            </p>
+            <form th:action="@{/admin/goals/settings/redemption-rate}" method="post">
+                <div class="row align-items-end">
+                    <div class="col-md-4">
+                        <label for="redemptionValue" class="form-label">Points per Dollar</label>
+                        <div class="input-group">
+                            <input type="number" min="1" class="form-control" 
+                                   id="redemptionValue" name="value" 
+                                   th:value="${settings.?[settingKey == 'eco_point_redemption_rate'][0]?.settingValue}" 
+                                   required/>
+                            <span class="input-group-text">points = $1.00</span>
+                        </div>
+                    </div>
+                    <div class="col-md-8">
+                        <button type="submit" class="btn btn-primary">Update Redemption Rate</button>
+                    </div>
+                </div>
+                <small class="form-text text-muted mt-2 d-block">
+                    Current value: <strong th:text="${settings.?[settingKey == 'eco_point_redemption_rate'][0]?.settingValue} + ' points = $1.00'">100 points = $1.00</strong>
+                    <br/>Example: If set to 100, a buyer with 500 points can redeem them for $5.00 discount.
+                </small>
+            </form>
+        </div>
+    </div>
+
+    <!-- All Settings Display -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h4>📋 All System Settings</h4>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="table table-bordered">
+                    <thead>
+                        <tr>
+                            <th>Setting Key</th>
+                            <th>Current Value</th>
+                            <th>Description</th>
+                            <th>Last Updated</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr th:each="setting : ${settings}">
+                            <td><code th:text="${setting.settingKey}">setting_key</code></td>
+                            <td><strong th:text="${setting.settingValue}">value</strong></td>
+                            <td th:text="${setting.description}">Description</td>
+                            <td><small th:text="${#temporals.format(setting.updatedAt, 'yyyy-MM-dd HH:mm')}">2024-01-01</small></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Back to Goals Management -->
+    <div class="mb-4">
+        <a th:href="@{/admin/goals}" class="btn btn-secondary">← Back to Goals Management</a>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+</body>
+</html>

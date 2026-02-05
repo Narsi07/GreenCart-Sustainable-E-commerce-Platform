@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/header :: head}">
+    <title>Active Delivery - GreenCart</title>
+    <style>
+        #map {
+            height: 400px;
+            background-color: #f0f0f0;
+            border: 2px solid #28a745;
+            border-radius: 8px;
+        }
+        .tracking-status {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+    </style>
+</head>
+<body>
+<div th:replace="~{fragments/header :: mainHeader}"></div>
+
+<div class="container my-5">
+    <h1 class="text-center mb-4">📱 Active Delivery Tracking</h1>
+
+    <!-- Job Details Card -->
+    <div class="row mb-4">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0">📦 Delivery Job #<span th:text="${job.id}">1</span></h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <p class="mb-2">
+                                <strong>Order ID:</strong> <span th:text="${job.orderId}">123</span>
+                            </p>
+                            <p class="mb-2">
+                                <strong>📍 Pickup:</strong><br>
+                                <span th:text="${job.pickupAddress}">Store</span>
+                            </p>
+                            <p class="mb-2">
+                                <strong>🏠 Delivery:</strong><br>
+                                <span th:text="${job.deliveryAddress}">Customer</span>
+                            </p>
+                        </div>
+                        <div class="col-md-6">
+                            <p class="mb-2">
+                                <strong>Estimated Distance:</strong> <span th:text="${job.estimatedDistance}">0</span> km
+                            </p>
+                            <p class="mb-2">
+                                <strong>Estimated Carbon:</strong> <span th:text="${job.estimatedCarbon}">0</span>g CO₂
+                            </p>
+                            <div class="alert alert-info mb-0 tracking-status">
+                                <small>
+                                    <strong>📡 GPS Tracking Active</strong><br>
+                                    Location updates every 30 seconds
+                                </small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-header">
+                    <h6 class="mb-0">📊 Live Stats</h6>
+                </div>
+                <div class="card-body">
+                    <p class="mb-2">
+                        <strong>GPS Points Logged:</strong><br>
+                        <span id="gpsPointCount" class="h3 text-success">0</span>
+                    </p>
+                    <p class="mb-2">
+                        <strong>Last Update:</strong><br>
+                        <small id="lastUpdateTime">Waiting for GPS...</small>
+                    </p>
+                    <p class="mb-0">
+                        <strong>Status:</strong><br>
+                        <span id="trackingStatus" class="badge bg-success">Active</span>
+                    </p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Map Display -->
+    <div class="card mb-4">
+        <div class="card-header">
+            <h6 class="mb-0">🗺️ Route Map</h6>
+        </div>
+        <div class="card-body">
+            <div id="map">
+                <div class="d-flex justify-content-center align-items-center h-100">
+                    <div class="text-center">
+                        <h4>GPS Tracking Active</h4>
+                        <p class="text-muted">Your location is being logged every 30 seconds</p>
+                        <p><strong>Current Position:</strong></p>
+                        <p id="currentCoordinates" class="text-success">Waiting for GPS...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="card">
+        <div class="card-body text-center">
+            <form th:action="@{/delivery/complete/{id}(id=${job.id})}" method="post" 
+                  onsubmit="return confirmComplete();">
+                <button type="submit" class="btn btn-primary btn-lg">
+                    ✓ Complete Delivery
+                </button>
+            </form>
+            <a th:href="@{/delivery/dashboard}" class="btn btn-secondary btn-lg mt-2">
+                ← Back to Dashboard
+            </a>
+        </div>
+    </div>
+</div>
+
+<div th:replace="~{fragments/header :: scripts}"></div>
+
+<!-- Story 1.1: GPS Tracking JavaScript -->
+<script th:inline="javascript">
+    /*<![CDATA[*/
+    const jobId = [[${job.id}]];
+    let gpsPointCount = 0;
+    let watchId = null;
+
+    // Start GPS tracking when page loads
+    window.addEventListener('load', function() {
+        startGPSTracking();
+    });
+
+    // Story 1.1: Use browser's geolocation API to track location every 30 seconds
+    function startGPSTracking() {
+        if (!navigator.geolocation) {
+            alert('Geolocation is not supported by your browser');
+            return;
+        }
+
+        console.log('🌍 Starting GPS tracking for Job #' + jobId);
+
+        // watchPosition automatically sends updates when location changes
+        // We'll use setInterval to send updates every 30 seconds
+        watchId = navigator.geolocation.watchPosition(
+            function(position) {
+                const lat = position.coords.latitude;
+                const lon = position.coords.longitude;
+                
+                // Update UI
+                document.getElementById('currentCoordinates').textContent = 
+                    'Lat: ' + lat.toFixed(6) + ', Lon: ' + lon.toFixed(6);
+                
+                // Send to server every time (controller will handle frequency)
+                sendLocationToServer(lat, lon);
+            },
+            function(error) {
+                console.error('GPS Error:', error);
+                document.getElementById('trackingStatus').textContent = 'GPS Error';
+                document.getElementById('trackingStatus').classList.remove('bg-success');
+                document.getElementById('trackingStatus').classList.add('bg-danger');
+            },
+            {
+                enableHighAccuracy: true,
+                timeout: 5000,
+                maximumAge: 0
+            }
+        );
+
+        // Set interval to send location every 30 seconds
+        setInterval(function() {
+            navigator.geolocation.getCurrentPosition(
+                function(position) {
+                    const lat = position.coords.latitude;
+                    const lon = position.coords.longitude;
+                    sendLocationToServer(lat, lon);
+                },
+                function(error) {
+                    console.error('GPS Error:', error);
+                }
+            );
+        }, 30000); // 30 seconds
+    }
+
+    // Story 1.1: Send GPS coordinates to REST API
+    function sendLocationToServer(latitude, longitude) {
+        const data = {
+            jobId: jobId,
+            latitude: latitude,
+            longitude: longitude
+        };
+
+        fetch('/api/v1/location/update', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify(data)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                gpsPointCount++;
+                document.getElementById('gpsPointCount').textContent = gpsPointCount;
+                document.getElementById('lastUpdateTime').textContent = 
+                    new Date().toLocaleTimeString();
+                console.log('✅ Location logged:', latitude, longitude);
+            } else {
+                console.error('❌ Failed to log location:', data.message);
+            }
+        })
+        .catch(error => {
+            console.error('❌ Network error:', error);
+        });
+    }
+
+    function confirmComplete() {
+        return confirm(
+            'Complete this delivery?\n\n' +
+            'GPS Points Logged: ' + gpsPointCount + '\n' +
+            'Carbon footprint will be calculated from your actual route.'
+        );
+    }
+
+    // Stop tracking when leaving page
+    window.addEventListener('beforeunload', function() {
+        if (watchId) {
+            navigator.geolocation.clearWatch(watchId);
+        }
+    });
+    /*]]>*/
+</script>
+</body>
+</html>

@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>GPS Tracking Test - GreenCart</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 20px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-section {
+            background: white;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .test-section h2 {
+            color: #28a745;
+            border-bottom: 2px solid #28a745;
+            padding-bottom: 10px;
+        }
+        button {
+            background: #28a745;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 5px;
+            font-size: 14px;
+        }
+        button:hover {
+            background: #218838;
+        }
+        button:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        .status {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 5px;
+        }
+        .success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        .error {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        .info {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        #log {
+            background: #f8f9fa;
+            padding: 15px;
+            border: 1px solid #dee2e6;
+            border-radius: 5px;
+            max-height: 400px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        .log-entry {
+            margin: 5px 0;
+            padding: 5px;
+            border-left: 3px solid #28a745;
+            padding-left: 10px;
+        }
+        .input-group {
+            margin: 10px 0;
+        }
+        .input-group label {
+            display: inline-block;
+            width: 150px;
+            font-weight: bold;
+        }
+        .input-group input {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            width: 300px;
+        }
+    </style>
+</head>
+<body>
+    <h1>🧪 GPS Tracking System Test Suite</h1>
+    <p>Automated testing for Real-Time Delivery Carbon Tracking</p>
+
+    <!-- Configuration Section -->
+    <div class="test-section">
+        <h2>⚙️ Configuration</h2>
+        <div class="input-group">
+            <label>API Base URL:</label>
+            <input type="text" id="apiUrl" value="http://localhost:8080">
+        </div>
+        <div class="input-group">
+            <label>Job ID:</label>
+            <input type="number" id="jobId" value="1">
+        </div>
+        <div class="input-group">
+            <label>Test Duration (sec):</label>
+            <input type="number" id="duration" value="60">
+        </div>
+        <div class="input-group">
+            <label>GPS Update Interval (sec):</label>
+            <input type="number" id="interval" value="5">
+        </div>
+    </div>
+
+    <!-- Test 1: API Health Check -->
+    <div class="test-section">
+        <h2>Test 1: API Health Check</h2>
+        <button onclick="testApiHealth()">▶️ Run Health Check</button>
+        <div id="healthStatus"></div>
+    </div>
+
+    <!-- Test 2: Simulated GPS Tracking -->
+    <div class="test-section">
+        <h2>Test 2: Simulated GPS Route Tracking</h2>
+        <p>Simulates a delivery route from New York to Brooklyn (~10km)</p>
+        <button onclick="startGPSSimulation()" id="startBtn">▶️ Start GPS Simulation</button>
+        <button onclick="stopGPSSimulation()" id="stopBtn" disabled>⏹️ Stop Simulation</button>
+        <div id="gpsStatus"></div>
+        <div>
+            <strong>GPS Points Sent:</strong> <span id="pointCount">0</span> |
+            <strong>Success:</strong> <span id="successCount">0</span> |
+            <strong>Failed:</strong> <span id="failCount">0</span>
+        </div>
+    </div>
+
+    <!-- Test 3: Location History Query -->
+    <div class="test-section">
+        <h2>Test 3: Location History Query</h2>
+        <button onclick="getLocationHistory()">▶️ Get Location History</button>
+        <div id="historyStatus"></div>
+    </div>
+
+    <!-- Test 4: Distance & Carbon Calculation -->
+    <div class="test-section">
+        <h2>Test 4: Distance & Carbon Calculation Test</h2>
+        <p>Tests Haversine formula with known coordinates</p>
+        <button onclick="testDistanceCalculation()">▶️ Test Calculation</button>
+        <div id="calcStatus"></div>
+    </div>
+
+    <!-- Test 5: Complete Workflow Test -->
+    <div class="test-section">
+        <h2>Test 5: Complete End-to-End Workflow</h2>
+        <p>Runs full test: GPS simulation → Query → Calculate → Verify</p>
+        <button onclick="runCompleteTest()" id="e2eBtn">▶️ Run E2E Test</button>
+        <div id="e2eStatus"></div>
+    </div>
+
+    <!-- Activity Log -->
+    <div class="test-section">
+        <h2>📋 Activity Log</h2>
+        <button onclick="clearLog()">🗑️ Clear Log</button>
+        <div id="log"></div>
+    </div>
+
+    <script>
+        let simulationInterval = null;
+        let pointsSent = 0;
+        let successCount = 0;
+        let failCount = 0;
+
+        // Logging function
+        function log(message, type = 'info') {
+            const logDiv = document.getElementById('log');
+            const timestamp = new Date().toLocaleTimeString();
+            const entry = document.createElement('div');
+            entry.className = 'log-entry';
+            entry.style.borderLeftColor = type === 'error' ? '#dc3545' : type === 'success' ? '#28a745' : '#17a2b8';
+            entry.innerHTML = `[${timestamp}] ${message}`;
+            logDiv.insertBefore(entry, logDiv.firstChild);
+        }
+
+        function clearLog() {
+            document.getElementById('log').innerHTML = '';
+        }
+
+        function getConfig() {
+            return {
+                apiUrl: document.getElementById('apiUrl').value,
+                jobId: parseInt(document.getElementById('jobId').value),
+                duration: parseInt(document.getElementById('duration').value),
+                interval: parseInt(document.getElementById('interval').value)
+            };
+        }
+
+        // Test 1: API Health Check
+        async function testApiHealth() {
+            const statusDiv = document.getElementById('healthStatus');
+            statusDiv.innerHTML = '<div class="info">Testing API endpoints...</div>';
+            log('Starting API health check');
+
+            const config = getConfig();
+            const tests = [
+                { name: 'Home Page', url: `${config.apiUrl}/` },
+                { name: 'Login Page', url: `${config.apiUrl}/login` },
+                { name: 'API Endpoint', url: `${config.apiUrl}/api/v1/location/job/1` }
+            ];
+
+            let results = '<h3>Test Results:</h3>';
+            let allPassed = true;
+
+            for (const test of tests) {
+                try {
+                    const response = await fetch(test.url, { method: 'GET' });
+                    const status = response.ok ? '✅ PASS' : '❌ FAIL';
+                    results += `<p>${status} ${test.name}: ${response.status} ${response.statusText}</p>`;
+                    log(`${status} ${test.name}: ${response.status}`, response.ok ? 'success' : 'error');
+                    if (!response.ok) allPassed = false;
+                } catch (error) {
+                    results += `<p>❌ FAIL ${test.name}: ${error.message}</p>`;
+                    log(`❌ FAIL ${test.name}: ${error.message}`, 'error');
+                    allPassed = false;
+                }
+            }
+
+            statusDiv.innerHTML = `<div class="${allPassed ? 'success' : 'error'}">${results}</div>`;
+        }
+
+        // Test 2: GPS Simulation
+        function startGPSSimulation() {
+            const config = getConfig();
+            pointsSent = 0;
+            successCount = 0;
+            failCount = 0;
+            updateCounters();
+
+            // Route: New York to Brooklyn (realistic coordinates)
+            const route = [
+                { lat: 40.7128, lon: -74.0060 },  // Times Square
+                { lat: 40.7489, lon: -73.9680 },  // Midtown
+                { lat: 40.7614, lon: -73.9776 },  // Central Park
+                { lat: 40.7829, lon: -73.9654 },  // Upper West Side
+                { lat: 40.8008, lon: -73.9658 },  // Columbia University
+                { lat: 40.8298, lon: -73.9256 },  // Bronx
+                { lat: 40.8448, lon: -73.8648 },  // Further north
+                { lat: 40.8586, lon: -73.8483 },  // Destination
+            ];
+
+            let currentIndex = 0;
+            const statusDiv = document.getElementById('gpsStatus');
+            statusDiv.innerHTML = '<div class="info">GPS simulation started...</div>';
+            log(`GPS simulation started for Job ID: ${config.jobId}`);
+
+            document.getElementById('startBtn').disabled = true;
+            document.getElementById('stopBtn').disabled = false;
+
+            simulationInterval = setInterval(async () => {
+                if (currentIndex >= route.length) {
+                    currentIndex = 0; // Loop the route
+                }
+
+                const point = route[currentIndex];
+                pointsSent++;
+                updateCounters();
+
+                try {
+                    const response = await fetch(`${config.apiUrl}/api/v1/location/update`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            jobId: config.jobId,
+                            latitude: point.lat,
+                            longitude: point.lon
+                        })
+                    });
+
+                    const data = await response.json();
+                    if (data.success) {
+                        successCount++;
+                        log(`✅ GPS point ${pointsSent} sent: (${point.lat}, ${point.lon})`, 'success');
+                    } else {
+                        failCount++;
+                        log(`❌ GPS point ${pointsSent} failed: ${data.message}`, 'error');
+                    }
+                    updateCounters();
+                } catch (error) {
+                    failCount++;
+                    log(`❌ Error sending GPS point ${pointsSent}: ${error.message}`, 'error');
+                    updateCounters();
+                }
+
+                currentIndex++;
+
+                // Auto-stop after duration
+                if (pointsSent >= (config.duration / config.interval)) {
+                    stopGPSSimulation();
+                    statusDiv.innerHTML = `<div class="success">✅ Simulation completed! Sent ${pointsSent} GPS points (${successCount} successful, ${failCount} failed)</div>`;
+                }
+            }, config.interval * 1000);
+        }
+
+        function stopGPSSimulation() {
+            if (simulationInterval) {
+                clearInterval(simulationInterval);
+                simulationInterval = null;
+                document.getElementById('startBtn').disabled = false;
+                document.getElementById('stopBtn').disabled = true;
+                log(`GPS simulation stopped. Total points: ${pointsSent}`);
+            }
+        }
+
+        function updateCounters() {
+            document.getElementById('pointCount').textContent = pointsSent;
+            document.getElementById('successCount').textContent = successCount;
+            document.getElementById('failCount').textContent = failCount;
+        }
+
+        // Test 3: Location History
+        async function getLocationHistory() {
+            const config = getConfig();
+            const statusDiv = document.getElementById('historyStatus');
+            statusDiv.innerHTML = '<div class="info">Fetching location history...</div>';
+            log(`Fetching location history for Job ID: ${config.jobId}`);
+
+            try {
+                const response = await fetch(`${config.apiUrl}/api/v1/location/job/${config.jobId}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    const html = `
+                        <div class="success">
+                            <h4>✅ Location History Retrieved</h4>
+                            <p><strong>Job ID:</strong> ${data.jobId}</p>
+                            <p><strong>Total GPS Points:</strong> ${data.totalPoints}</p>
+                            <p><strong>First Point:</strong> ${data.locations[0] ? 
+                                `(${data.locations[0].latitude}, ${data.locations[0].longitude})` : 'N/A'}</p>
+                            <p><strong>Last Point:</strong> ${data.locations[data.totalPoints-1] ? 
+                                `(${data.locations[data.totalPoints-1].latitude}, ${data.locations[data.totalPoints-1].longitude})` : 'N/A'}</p>
+                        </div>
+                    `;
+                    statusDiv.innerHTML = html;
+                    log(`✅ Retrieved ${data.totalPoints} GPS points`, 'success');
+                } else {
+                    statusDiv.innerHTML = `<div class="error">❌ Failed: ${data.message}</div>`;
+                    log(`❌ Failed to retrieve history: ${data.message}`, 'error');
+                }
+            } catch (error) {
+                statusDiv.innerHTML = `<div class="error">❌ Error: ${error.message}</div>`;
+                log(`❌ Error: ${error.message}`, 'error');
+            }
+        }
+
+        // Test 4: Distance Calculation
+        function testDistanceCalculation() {
+            const statusDiv = document.getElementById('calcStatus');
+            log('Testing Haversine distance calculation');
+
+            // Test cases with known distances
+            const tests = [
+                {
+                    name: "New York to Boston",
+                    point1: { lat: 40.7128, lon: -74.0060 },
+                    point2: { lat: 42.3601, lon: -71.0589 },
+                    expectedKm: 306
+                },
+                {
+                    name: "Times Square to Central Park",
+                    point1: { lat: 40.7580, lon: -73.9855 },
+                    point2: { lat: 40.7829, lon: -73.9654 },
+                    expectedKm: 3
+                },
+                {
+                    name: "Same Location",
+                    point1: { lat: 40.7128, lon: -74.0060 },
+                    point2: { lat: 40.7128, lon: -74.0060 },
+                    expectedKm: 0
+                }
+            ];
+
+            let results = '<h3>Distance Calculation Tests:</h3>';
+            let allPassed = true;
+
+            tests.forEach(test => {
+                const calculated = haversineDistance(
+                    test.point1.lat, test.point1.lon,
+                    test.point2.lat, test.point2.lon
+                );
+                const carbon = calculated * 200; // 200g/km
+                const tolerance = test.expectedKm * 0.1; // 10% tolerance
+                const passed = Math.abs(calculated - test.expectedKm) <= tolerance;
+                
+                results += `
+                    <p>${passed ? '✅' : '❌'} <strong>${test.name}</strong><br>
+                    Expected: ~${test.expectedKm} km | Calculated: ${calculated.toFixed(2)} km<br>
+                    Carbon: ${carbon.toFixed(0)}g CO₂ (${(carbon/1000).toFixed(2)} kg)</p>
+                `;
+                
+                log(`${passed ? '✅' : '❌'} ${test.name}: ${calculated.toFixed(2)} km (expected ~${test.expectedKm} km)`, 
+                    passed ? 'success' : 'error');
+                
+                if (!passed) allPassed = false;
+            });
+
+            statusDiv.innerHTML = `<div class="${allPassed ? 'success' : 'error'}">${results}</div>`;
+        }
+
+        // Haversine formula implementation
+        function haversineDistance(lat1, lon1, lat2, lon2) {
+            const R = 6371; // Earth radius in km
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a = Math.sin(dLat/2) * Math.sin(dLat/2) +
+                      Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+                      Math.sin(dLon/2) * Math.sin(dLon/2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
+            return R * c;
+        }
+
+        function toRad(degrees) {
+            return degrees * (Math.PI / 180);
+        }
+
+        // Test 5: Complete E2E Test
+        async function runCompleteTest() {
+            const statusDiv = document.getElementById('e2eStatus');
+            const btn = document.getElementById('e2eBtn');
+            btn.disabled = true;
+
+            statusDiv.innerHTML = '<div class="info">Running complete end-to-end test...</div>';
+            log('=== Starting E2E Test ===');
+
+            try {
+                // Step 1: Health Check
+                log('Step 1: API Health Check');
+                await testApiHealth();
+                await sleep(2000);
+
+                // Step 2: Send GPS Points
+                log('Step 2: Sending GPS points');
+                statusDiv.innerHTML += '<p>📍 Sending GPS coordinates...</p>';
+                await sendTestGPSPoints();
+                await sleep(2000);
+
+                // Step 3: Query History
+                log('Step 3: Querying location history');
+                statusDiv.innerHTML += '<p>📊 Querying location history...</p>';
+                await getLocationHistory();
+                await sleep(2000);
+
+                // Step 4: Verify Calculations
+                log('Step 4: Verifying distance calculations');
+                statusDiv.innerHTML += '<p>🧮 Testing distance calculations...</p>';
+                testDistanceCalculation();
+
+                statusDiv.innerHTML += '<div class="success"><h3>✅ Complete E2E Test Finished!</h3><p>Check activity log for details</p></div>';
+                log('=== E2E Test Completed Successfully ===', 'success');
+
+            } catch (error) {
+                statusDiv.innerHTML += `<div class="error">❌ E2E Test Failed: ${error.message}</div>`;
+                log(`❌ E2E Test Failed: ${error.message}`, 'error');
+            } finally {
+                btn.disabled = false;
+            }
+        }
+
+        async function sendTestGPSPoints() {
+            const config = getConfig();
+            const points = [
+                { lat: 40.7128, lon: -74.0060 },
+                { lat: 40.7489, lon: -73.9680 },
+                { lat: 40.7829, lon: -73.9654 }
+            ];
+
+            for (const point of points) {
+                await fetch(`${config.apiUrl}/api/v1/location/update`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        jobId: config.jobId,
+                        latitude: point.lat,
+                        longitude: point.lon
+                    })
+                });
+                await sleep(1000);
+            }
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // Initialize
+        window.onload = function() {
+            log('GPS Tracking Test Suite initialized');
+            log('Configure settings and run tests');
+        };
+    </script>
+</body>
+</html>
